@@ -1,0 +1,13 @@
+/build/
+/recordings/
+/.venv/
+__pycache__/
+*.pyc
+/.settings/
+/.agents/
+/.codex/
+/Tutorial_registratore_compatto.md
+*.wav
+.DS_Store
+Thumbs.db
+CMakeUserPresets.json

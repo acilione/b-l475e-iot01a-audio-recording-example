@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "Audio: build Debug", "type": "shell", "command": "./tools/build.sh Debug", "group": {"kind": "build", "isDefault": true}, "problemMatcher": ["$gcc"]},
+    {"label": "Audio: build and flash", "type": "shell", "command": "./tools/build.sh Debug --flash", "problemMatcher": ["$gcc"]},
+    {"label": "Audio: receive WAV files", "type": "shell", "command": "python3 tools/receive_audio.py", "problemMatcher": []},
+    {"label": "Audio: host tests", "type": "shell", "command": "./tools/test.sh", "group": "test", "problemMatcher": ["$gcc"]}
+  ]
+}
