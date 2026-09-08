@@ -4,7 +4,7 @@
 
 Hold the blue USER button for **2 seconds** to start recording. Release it, speak, then hold it again for **1 second** to stop. A Python receiver writes a new file in `recordings/` for each recording.
 
-This example targets the **B-L475E-IOT01A2** (STM32L475VGT6), using one of its onboard digital MEMS microphones. The correct board family is **B-L475E-IOT01A**, sometimes mistakenly written as “B-L475E-IOT02A”. No external microphone or SD card is needed.
+This example targets the **B-L475E-IOT01** Discovery board, using one of its onboard digital MEMS microphones.
 
 ```text
 Onboard microphone → DFSDM + DMA → PCM buffer → ST-LINK USB → Python → recording.wav
@@ -14,7 +14,7 @@ Onboard microphone → DFSDM + DMA → PCM buffer → ST-LINK USB → Python →
 - One USB data cable for power, programming, and audio transfer.
 - Debounced long presses and a release latch between start and stop.
 - Buffered capture, packet checksums, and detection of lost data or a disconnected receiver.
-- Small C modules that can be adapted later for SD storage or another STM32/microphone.
+- Separate C modules for audio capture, buffering, button control, and PC transfer.
 
 ## What you need
 
@@ -163,9 +163,7 @@ See [implementation and wire-protocol notes](docs/design.md) for pin assignments
 
 ## Scope and limitations
 
-This is a simple proof of concept for a future standalone recorder. It currently has no SD-card support, battery management, low-power mode, retransmission, or automatic gain control. Sample rate is nominal and follows the internal oscillator's tolerance. The first 100 ms is discarded for microphone/filter settling. Standard WAV files have a 4 GiB limit, approximately 37 hours at this format. Abrupt PC power loss can leave an unfinished WAV header.
-
-The modules provide a starting point for replacing the PC transport with an SD writer or porting the microphone input to another STM32. Those changes require their own hardware configuration, buffer sizing, and validation.
+The PC receiver must remain running during recording. There is no retransmission or automatic gain control. Sample rate is nominal and follows the internal oscillator's tolerance. The first 100 ms is discarded for microphone/filter settling. Standard WAV files have a 4 GiB limit, approximately 37 hours at this format. Abrupt PC power loss can leave an unfinished WAV header.
 
 ## License and references
 

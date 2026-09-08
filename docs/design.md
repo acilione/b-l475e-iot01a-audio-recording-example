@@ -12,7 +12,7 @@ Only the bounded DMA/PCM queues live on the board. Audio streams to disk during 
 
 The receiver sends `H` every 500 ms. Firmware requires a heartbeat within the last two seconds before starting and stops if the heartbeat disappears. There is no retransmission or autonomous recording when the PC is absent. Restart the receiver after a USB disconnect, allow the old session to time out, then start a fresh recording.
 
-For the next stage, replace the transport calls in the recorder with an SD writer consuming the PCM queue. Port `audio.c` and `board.c` when changing MCU/microphone. SD latency will require new queue sizing and storage error handling. SD support, custom PCB peripherals, low-power modes and battery management are intentionally future work; the microphone clock currently remains enabled while idle.
+The microphone clock remains enabled while idle.
 
 ## Wire format and tests
 
