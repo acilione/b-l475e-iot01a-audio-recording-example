@@ -1,5 +1,10 @@
 # Implementation notes
 
+This document describes the original 16 kHz baseline. On the experiment branch,
+[audio profiles](audio-profiles.md#engineering-notes) documents configurable rates, DSP,
+queue durations and unchanged packet sizes. START now accepts 16000, 24000 or
+32000 Hz; the receiver uses the announced rate for WAV headers and durations.
+
 - `Src/button.c`: 25 ms debounce, hold timing, release latch, tick wrap handling. A single hold cannot start and then stop a recording. A button held at boot must first be released.
 - `Src/audio.c`: PE9 clock / PE7 data (AF6), DFSDM channel 2 on the rising edge, filter 0, DMA1 channel 4/request 0. Captures one of the two onboard microphones. Circular DMA holds two 160-sample halves. Each 10 ms callback converts one half to PCM and publishes it to a 32-block queue (320 ms / 10,240 bytes). Interrupt handlers never transmit serial data or write files.
 - `Src/recorder.c`: start, stop, drain and failure handling. Stop completes at the next DMA half boundary, adding at most approximately 10 ms, then drains queued audio before END.

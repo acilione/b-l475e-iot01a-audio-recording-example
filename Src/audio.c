@@ -1,5 +1,6 @@
 #include "audio.h"
 #include "board.h"
+#include "audio_dsp.h"
 static DFSDM_Channel_HandleTypeDef channel;
 static DFSDM_Filter_HandleTypeDef filter;
 static DMA_HandleTypeDef dma;
@@ -9,7 +10,6 @@ static int16_t queue[AUDIO_QUEUE_BLOCKS][AUDIO_BLOCK_SAMPLES];
 static volatile uint32_t head, tail, error;
 static volatile bool accepting, stop_requested;
 static uint32_t warmup;
-static int32_t dc;
 void audio_init(void)
 {
     __HAL_RCC_GPIOE_CLK_ENABLE();
@@ -28,7 +28,7 @@ void audio_init(void)
     channel.Instance = DFSDM1_Channel2;
     channel.Init.OutputClock.Activation = ENABLE;
     channel.Init.OutputClock.Selection = DFSDM_CHANNEL_OUTPUT_CLOCK_SYSTEM;
-    channel.Init.OutputClock.Divider = 24; /* 48 MHz / 24 = 2 MHz PDM */
+    channel.Init.OutputClock.Divider = AUDIO_CLOCK_DIVIDER;
     channel.Init.Input.Multiplexer = DFSDM_CHANNEL_EXTERNAL_INPUTS;
     channel.Init.Input.DataPacking = DFSDM_CHANNEL_STANDARD_MODE;
     channel.Init.Input.Pins = DFSDM_CHANNEL_SAME_CHANNEL_PINS;
@@ -61,7 +61,7 @@ void audio_init(void)
     filter.Init.InjectedParam.ExtTrigger = DFSDM_FILTER_EXT_TRIG_TIM1_TRGO;
     filter.Init.InjectedParam.ExtTriggerEdge = DFSDM_FILTER_EXT_TRIG_RISING_EDGE;
     filter.Init.FilterParam.SincOrder = DFSDM_FILTER_SINC3_ORDER;
-    filter.Init.FilterParam.Oversampling = 125; /* 2 MHz / 125 = 16 kHz */
+    filter.Init.FilterParam.Oversampling = AUDIO_OVERSAMPLING;
     filter.Init.FilterParam.IntOversampling = 1;
     if (HAL_DFSDM_FilterInit(&filter) != HAL_OK ||
         HAL_DFSDM_FilterConfigRegChannel(&filter, DFSDM_CHANNEL_2,
@@ -76,8 +76,9 @@ bool audio_start(void)
 {
     head = tail = error = 0;
     stop_requested = false;
-    warmup = 10; /* Discard 100 ms of microphone/filter startup. */
-    dc = 0;
+    warmup = (AUDIO_RATE + 10U * AUDIO_BLOCK_SAMPLES - 1U) /
+             (10U * AUDIO_BLOCK_SAMPLES); /* Discard at least 100 ms. */
+    audio_dsp_reset();
     accepting = true;
     /* HAL's DMA start does not enable the peripheral overrun interrupt. */
     filter.Instance->FLTICR = DFSDM_FLTICR_CLRROVRF;
@@ -115,15 +116,7 @@ static void captured(const int32_t *samples)
     }
     int16_t *pcm = queue[head % AUDIO_QUEUE_BLOCKS];
     for (uint32_t i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) {
-        /* Signed RDATAR data in [31:8]; Sinc3 gain = 125^3.
-           Divide by 64 to map PDM full scale to about 30518 PCM units.
-           Q8 DC estimate gives a ~10 Hz DC blocker. */
-        int32_t x = samples[i] >> 14;
-        dc += ((x * 256) - dc) / 256;
-        x -= dc / 256;
-        if (x > INT16_MAX) x = INT16_MAX;
-        if (x < INT16_MIN) x = INT16_MIN;
-        pcm[i] = (int16_t)x;
+        pcm[i] = audio_dsp_sample(samples[i]);
     }
     if (warmup) --warmup;
     else { __DMB(); ++head; }

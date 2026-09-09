@@ -1,5 +1,22 @@
 # B-L475E-IOT01A audio recording example
 
+**Experiment branch:** [Audio profiles and custom settings](docs/audio-profiles.md) adds 16/24/32 kHz,
+configurable gain and rumble filtering, recording-level reports, and ready-made
+presets: `Baseline`, `Wideband`, `Boost`, and `HighGain`. `Boost` defaults to
+32 kHz, 4x gain and a 60 Hz high-pass. The original
+16 kHz quick start remains below; Debug/Release keep the baseline defaults.
+
+To customize a profile on Windows/WSL, run from PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/try_profile.ps1 -Profile Boost -SampleRate 24000 -Gain 6 -HighPassHz 40
+```
+
+Add `-ShowSettings` to preview without using the board, or `-BuildOnly` to compile
+without flashing or recording. Omitted parameters use the selected profile's
+defaults. Gain is an amplitude multiplier, not dB. The helper logs all effective
+settings and groups recordings by profile, rate, gain and high-pass cutoff.
+
 **Record audio with an STM32 Discovery board and automatically save it as a WAV file on your computer.**
 
 Hold the blue USER button for **2 seconds** to start recording. Release it, speak, then hold it again for **1 second** to stop. A Python receiver writes a new file in `recordings/` for each recording.

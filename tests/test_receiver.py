@@ -67,6 +67,27 @@ class ReceiverTests(unittest.TestCase):
     def test_unsupported_format_rejected(self):
         self.rx.feed(encode_packet(START, 0, struct.pack('<IIII', 48000, 1, 16, 160)))
         self.assertEqual(self.files(), [])
+    def test_supported_rates_and_duration(self):
+        for rate in (16000, 24000, 32000):
+            with self.subTest(rate=rate):
+                fmt = struct.pack('<IIII', rate, 1, 16, 160)
+                self.rx.feed(encode_packet(START, 0, fmt) + audio() + end())
+                path = self.files()[-1]
+                with wave.open(str(path), 'rb') as wav:
+                    self.assertEqual(wav.getframerate(), rate)
+                    self.assertEqual(wav.getnframes(), 160)
+                    self.assertEqual(wav.readframes(160), PCM)
+                self.assertIn(f'{160 / rate:.2f} s; {rate} Hz', self.messages[-1])
+    def test_wrong_block_or_channels_rejected_at_supported_rate(self):
+        for channels, block in ((2, 160), (1, 320)):
+            self.rx.feed(encode_packet(START, 0, struct.pack('<IIII', 32000, channels, 16, block)))
+        self.assertEqual(self.files(), [])
+    def test_clipping_statistics_reset_between_recordings(self):
+        pcm = struct.pack('<160h', *([-32768, 32767] * 80))
+        self.rx.feed(start() + encode_packet(AUDIO, 1, pcm) + end())
+        self.assertIn('clipped 100.000%', self.messages[-1])
+        self.rx.feed(start() + audio() + end())
+        self.assertIn('clipped 0.000%', self.messages[-1])
     def test_parser_resynchronizes_without_unbounded_length(self):
         parser = Parser()
         frames = list(parser.feed(b'MIC1' + b'\xff' * 16 + b'x' * 10000 + start()))

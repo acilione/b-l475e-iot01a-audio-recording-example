@@ -10,6 +10,10 @@ import sys
 import time
 import wave
 import zlib
+try:
+    from .analyze_audio import Levels
+except ImportError:
+    from analyze_audio import Levels
 
 MAGIC = b'MIC1'
 HEADER = struct.Struct('<4sIIII')
@@ -71,6 +75,8 @@ class Receiver:
         self.parser = Parser()
         self.wav = self.file = self.path = None
         self.samples = 0
+        self.rate = 16000
+        self.levels = Levels()
         self.next_sequence = 0
         self.last_packet = time.monotonic()
 
@@ -90,7 +96,8 @@ class Receiver:
         else:
             final = path.with_name(path.name.replace('.partial.wav', '.wav'))
             path.rename(final)
-            self.report(f'Saved: {final} ({self.samples / 16000:.2f} s)')
+            self.report(f'Saved: {final} ({self.samples / self.rate:.2f} s; '
+                        f'{self.rate} Hz; {self.levels.report()})')
 
     def feed(self, data):
         for event in self.parser.feed(data):
@@ -99,18 +106,22 @@ class Receiver:
                 continue
             if event.kind == START:
                 self.finish('new recording arrived before previous END')
-                if event.sequence != 0 or struct.unpack('<IIII', event.payload) != (16000, 1, 16, 160):
+                rate, channels, bits, block = struct.unpack('<IIII', event.payload)
+                if (event.sequence != 0 or rate not in (16000, 24000, 32000) or
+                        (channels, bits, block) != (1, 16, 160)):
                     self.report('Rejected unsupported recording format')
                     continue
+                self.rate = rate
                 stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
                 self.path = self.output / f'recording_{stamp}.partial.wav'
                 self.file = self.path.open('xb')
                 self.wav = wave.open(self.file, 'wb')
-                self.wav.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+                self.wav.setparams((1, 2, self.rate, 0, 'NONE', 'not compressed'))
                 self.samples = 0
+                self.levels = Levels()
                 self.next_sequence = 1
                 self.last_packet = time.monotonic()
-                self.report(f'Recording: {self.path}')
+                self.report(f'Recording: {self.path} ({self.rate} Hz)')
                 continue
             if self.wav is None:
                 continue  # Wait for a complete START after reconnect/corruption.
@@ -123,6 +134,7 @@ class Receiver:
                 if (self.samples + 160) * 2 > 0xffffffff - 36:
                     raise OSError('WAV reached its 4 GiB size limit')
                 self.wav.writeframesraw(event.payload)
+                self.levels.feed(event.payload)
                 self.samples += len(event.payload) // 2
             elif event.kind == END:
                 count, status = struct.unpack('<II', event.payload)
@@ -153,6 +165,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--port', help='Serial port; default: detect a single ST-LINK')
     ap.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'recordings')
+    ap.add_argument('--stop-file', type=Path, help='Exit cleanly when this file exists (for background receivers)')
     args = ap.parse_args()
     try:
         import serial
@@ -169,6 +182,9 @@ def main():
             print('Hold USER for 2 s to start; release; hold for 1 s to stop. Ctrl+C to exit.', flush=True)
             heartbeat_at = 0
             while True:
+                if args.stop_file and args.stop_file.exists():
+                    print('Receiver stopped by request.', flush=True)
+                    break
                 now = time.monotonic()
                 if now >= heartbeat_at:
                     connection.write(b'H')

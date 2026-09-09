@@ -20,6 +20,30 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release"
             }
+        },
+        {
+            "name": "Baseline",
+            "description": "16 kHz, gain 1x, high-pass 10 Hz; reference capture",
+            "inherits": "Release",
+            "cacheVariables": {"AUDIO_RATE": "16000", "AUDIO_GAIN": "1", "AUDIO_HIGHPASS_HZ": "10"}
+        },
+        {
+            "name": "Wideband",
+            "description": "32 kHz, gain 1x, high-pass 10 Hz; wider bandwidth",
+            "inherits": "Release",
+            "cacheVariables": {"AUDIO_RATE": "32000", "AUDIO_GAIN": "1", "AUDIO_HIGHPASS_HZ": "10"}
+        },
+        {
+            "name": "Boost",
+            "description": "32 kHz, gain 4x (+12 dB), high-pass 60 Hz; moderate amplification",
+            "inherits": "Release",
+            "cacheVariables": {"AUDIO_RATE": "32000", "AUDIO_GAIN": "4", "AUDIO_HIGHPASS_HZ": "60"}
+        },
+        {
+            "name": "HighGain",
+            "description": "32 kHz, gain 8x (+18 dB), high-pass 60 Hz; stronger amplification",
+            "inherits": "Release",
+            "cacheVariables": {"AUDIO_RATE": "32000", "AUDIO_GAIN": "8", "AUDIO_HIGHPASS_HZ": "60"}
         }
     ],
     "buildPresets": [
@@ -30,6 +54,10 @@
         {
             "name": "Release",
             "configurePreset": "Release"
-        }
+        },
+        {"name": "Baseline", "configurePreset": "Baseline"},
+        {"name": "Wideband", "configurePreset": "Wideband"},
+        {"name": "Boost", "configurePreset": "Boost"},
+        {"name": "HighGain", "configurePreset": "HighGain"}
     ]
 }

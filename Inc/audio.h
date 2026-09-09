@@ -1,7 +1,7 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
-#define AUDIO_RATE 16000U
+#include "audio_config.h"
 #define AUDIO_BLOCK_SAMPLES 160U
 #define AUDIO_QUEUE_BLOCKS 32U
 enum { AUDIO_OK = 0, AUDIO_OVERFLOW = 1, AUDIO_DMA_ERROR = 2,
